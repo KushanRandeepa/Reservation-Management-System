@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAVA Beach — Hotel Booking & Table Reservation System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0B192C',
+            'navy-light': '#132742',
+            gold: '#D4AF37',
+            'gold-dark': '#B59224',
+            slatebg: '#F4F6F9',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      background-color: #F4F6F9;
+      color: #0B192C;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #D4AF37 0%, #E8CA65 50%, #B59224 100%);
+    }
+    .navy-gradient {
+      background: linear-gradient(135deg, #0B192C 0%, #152D4B 100%);
+    }
+    .table-node {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .table-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -5px rgba(11, 25, 44, 0.15);
+    }
+    .sidebar-link.active {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0.04) 100%);
+      border-left: 3px solid #D4AF37;
+      color: #FFFFFF;
+    }
+    .sidebar-link.active i {
+      color: #D4AF37;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F4F6F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Print styling for receipts */
+    @media print {
+      body * { visibility: hidden; }
+      #printable-receipt, #printable-receipt * { visibility: visible; }
+      #printable-receipt {
+        position: fixed;
+        inset: 0;
+        background: white !important;
+        padding: 32px !important;
+        z-index: 9999;
+      }
+      .no-print { display: none !important; }
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-navy/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-navy text-slate-300 z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col shadow-2xl">
+      <!-- Brand Header -->
+      <div class="px-6 py-5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-navy font-extrabold text-lg shadow-lg">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <div>
+            <h1 class="text-white font-bold text-base tracking-tight leading-tight">CAVA Beach</h1>
+            <p class="text-[11px] text-gold font-medium uppercase tracking-widest">Reservation Suite</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="flex-1 overflow-y-auto py-4 space-y-1 px-3">
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500 mb-2">Core Operations</p>
+        <button onclick="switchView('dashboard')" data-view="dashboard" class="sidebar-link active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="switchView('floorplan')" data-view="floorplan" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-chair w-5 text-center"></i>
+          <span>Floor Plan &amp; Tables</span>
+        </button>
+        <button onclick="switchView('calendar')" data-view="calendar" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-regular fa-calendar-days w-5 text-center"></i>
+          <span>Booking Calendar</span>
+        </button>
+        <button onclick="switchView('events')" data-view="events" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-champagne-glasses w-5 text-center"></i>
+          <span>Events &amp; Parties</span>
+        </button>
+
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500 mt-6 mb-2">Guests &amp; Finance</p>
+        <button onclick="switchView('customers')" data-view="customers" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-users w-5 text-center"></i>
+          <span>Customer CRM</span>
+        </button>
+        <button onclick="switchView('payments')" data-view="payments" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-receipt w-5 text-center"></i>
+          <span>Advance Payments</span>
+        </button>
+
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500 mt-6 mb-2">Administration</p>
+        <button onclick="switchView('settings')" data-view="settings" class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-white/5 hover:text-white border-l-3 border-transparent">
+          <i class="fa-solid fa-sliders w-5 text-center"></i>
+          <span>Capacity &amp; Settings</span>
+        </button>
+      </nav>
+
+      <!-- Staff Profile Footer -->
+      <div class="p-4 border-t border-white/10 bg-navy-light/50">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center text-gold font-bold text-sm">
+            GM
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-white text-sm font-semibold truncate">Duty Manager</p>
+            <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online • Shift Active
+            </p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- TOP HEADER BAR -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-navy hover:bg-slate-100">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-lg sm:text-xl font-bold text-navy truncate">Executive Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Monday, December 28, 2026 • Real-time Overview</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="switchView('floorplan')" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-navy hover:border-gold hover:bg-gold/5 transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-gold-dark"></i>
+            Smart Allocate
+          </button>
+          <button onclick="openBookingModal()" class="gold-gradient text-navy font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Quick Booking</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEWS CONTAINER -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="view-section fade-in space-y-6">
+          <!-- Luxury Hero Banner -->
+          <div class="relative rounded-2xl overflow-hidden shadow-lg navy-gradient min-h-[168px] flex items-center">
+            <img
+              src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80"
+              onerror="this.src='https://placehold.co/1600x400/0B192C/D4AF37?text=Luxury+Hotel+Dining'"
+              alt="Luxury Hotel Restaurant"
+              class="absolute inset-0 w-full h-full object-cover opacity-30"
+            />
+            <div class="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/30"></div>
+            <div class="relative z-10 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 w-full">
+              <div class="max-w-xl">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/20 border border-gold/40 text-gold text-xs font-semibold mb-3">
+                  <i class="fa-solid fa-sparkles"></i> Smart Digital Diary Active
+                </span>
+                <h3 class="text-white text-xl sm:text-2xl font-bold leading-snug">Welcome back to [HOTEL NAME] Reservation Suite</h3>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1">Manage dining tables, celebrations, advance payments, and prevent double bookings in one place.</p>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button onclick="openBookingModal()" class="bg-white text-navy font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-gold transition flex items-center gap-2 shadow">
+                  <i class="fa-regular fa-calendar-plus"></i> New Reservation
+                </button>
+                <button onclick="switchView('calendar')" class="bg-white/10 backdrop-blur border border-white/25 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-white/20 transition flex items-center gap-2">
+                  <i class="fa-regular fa-calendar"></i> View Calendar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Today's Bookings -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Bookings</p>
+                  <h4 id="kpi-total-bookings" class="text-3xl font-extrabold text-navy mt-1">8</h4>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-navy/5 text-navy flex items-center justify-center text-lg">
+                  <i class="fa-regular fa-calendar-check"></i>
+                </div>
+              </div>
+              <div id="kpi-booking-breakdown" class="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">6 Confirmed</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">1 Pending</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">1 Cancelled</span>
+              </div>
+            </div>
+
+            <!-- Expected Guests -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Expected Guests Today</p>
+                  <h4 id="kpi-guests" class="text-3xl font-extrabold text-navy mt-1">54</h4>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-gold/15 text-gold-dark flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-users"></i>
+                </div>
+              </div>
+              <p class="mt-4 text-xs text-slate-500 flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-trend-up text-emerald-600"></i>
+                <span>Including dining &amp; private events</span>
+              </p>
+            </div>
+
+            <!-- Tables Status -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available / Total Tables</p>
+                  <h4 id="kpi-tables" class="text-3xl font-extrabold text-navy mt-1">5 <span class="text-lg font-semibold text-slate-400">/ 10</span></h4>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-chair"></i>
+                </div>
+              </div>
+              <div class="mt-4 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div id="kpi-table-bar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <!-- Advance Payments -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Advance Paid (Active)</p>
+                  <h4 id="kpi-advance" class="text-2xl font-extrabold text-navy mt-1">LKR 185,000</h4>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg">
+                  <i class="fa-solid fa-wallet"></i>
+                </div>
+              </div>
+              <p id="kpi-balance" class="mt-4 text-xs text-slate-500 font-medium">Outstanding Balance: <span class="text-rose-600 font-bold">LKR 240,000</span></p>
+            </div>
+          </div>
+
+          <!-- Chart + Upcoming Highlights -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h4 class="font-bold text-navy text-base">Monthly Booking Statistics (2026)</h4>
+                  <p class="text-xs text-slate-500">Restaurant reservations vs. Private events &amp; parties</p>
+                </div>
+                <span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-navy">Live Chart</span>
+              </div>
+              <div class="h-64 w-full">
+                <canvas id="monthlyBookingsChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h4 class="font-bold text-navy text-base">Upcoming Highlights</h4>
+                <button onclick="switchView('events')" class="text-xs font-semibold text-gold-dark hover:underline">See all</button>
+              </div>
+              <div id="dashboard-highlights" class="space-y-3 flex-1"></div>
+            </div>
+          </div>
+
+          <!-- Recent / Upcoming Bookings Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 class="font-bold text-navy text-base">Recent &amp; Upcoming Bookings</h4>
+                <p class="text-xs text-slate-500">Search by guest name, Booking ID, table, or event type</p>
+              </div>
+              <div class="relative w-full sm:w-72">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="dashboard-search" oninput="renderDashboardTable()" type="text" placeholder="Search bookings..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold" />
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Booking ID</th>
+                    <th class="px-5 py-3.5">Customer</th>
+                    <th class="px-5 py-3.5">Type</th>
+                    <th class="px-5 py-3.5">Date &amp; Time</th>
+                    <th class="px-5 py-3.5">Guests</th>
+                    <th class="px-5 py-3.5">Table / Area</th>
+                    <th class="px-5 py-3.5">Status</th>
+                    <th class="px-5 py-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-bookings-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: FLOOR PLAN & SMART ALLOCATION ==================== -->
+        <section id="view-floorplan" class="view-section hidden fade-in space-y-6">
+          <!-- Smart Table Allocation Control Bar -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-gold-dark uppercase tracking-wider mb-1">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> Smart Allocation Engine
+                </span>
+                <h3 class="text-lg font-bold text-navy">Automatic Restaurant Table Allocation</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Prioritizes the smallest suitable available table, prevents overbooking, and suggests combinations for large groups.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Guest Count</label>
+                  <input id="alloc-guests" type="number" min="1" max="30" value="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold/50" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Time Slot</label>
+                  <select id="alloc-time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-gold/50">
+                    <option value="12:30 - 14:30">12:30 - 14:30 (Lunch)</option>
+                    <option value="19:00 - 21:00" selected>19:00 - 21:00 (Dinner)</option>
+                    <option value="20:30 - 22:30">20:30 - 22:30 (Late Dinner)</option>
+                  </select>
+                </div>
+                <div class="flex items-end">
+                  <button onclick="runSmartAllocation()" class="w-full gold-gradient text-navy font-bold text-sm px-5 py-2.5 rounded-xl shadow hover:shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> Find Best Table
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Allocation Result Banner -->
+            <div id="alloc-result" class="hidden mt-4 p-4 rounded-xl border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+          </div>
+
+          <!-- Color-Coded Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Available</span>
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> Reserved</span>
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-amber-500 inline-block"></span> Temporarily Held</span>
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-blue-600 inline-block"></span> Selected</span>
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-slate-400 inline-block"></span> Unavailable</span>
+            </div>
+            <p class="text-[11px] text-slate-500"><i class="fa-regular fa-hand-pointer mr-1"></i>Click any table to inspect or manually override status</p>
+          </div>
+
+          <!-- Visual Floor Plan Zones -->
+          <div id="floorplan-zones" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: BOOKING CALENDAR ==================== -->
+        <section id="view-calendar" class="view-section hidden fade-in space-y-6">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-bold text-navy">Interactive Booking Calendar</h3>
+              <p class="text-xs text-slate-500">December 2026 • Click any date to view reservations &amp; conflict alerts</p>
+            </div>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+              <button onclick="setCalendarMode('day')" data-calmode="day" class="cal-mode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">Daily</button>
+              <button onclick="setCalendarMode('week')" data-calmode="week" class="cal-mode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">Weekly</button>
+              <button onclick="setCalendarMode('month')" data-calmode="month" class="cal-mode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-navy text-white shadow">Monthly</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div id="calendar-grid-container" class="xl:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm"></div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-gold-dark">Selected Date</p>
+                  <h4 id="cal-selected-date-title" class="text-lg font-bold text-navy">Dec 28, 2026</h4>
+                </div>
+                <button onclick="openBookingModal()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-navy text-white hover:bg-navy-light transition">+ Add</button>
+              </div>
+              <div id="cal-day-details" class="mt-4 space-y-3 flex-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: EVENTS & PARTIES ==================== -->
+        <section id="view-events" class="view-section hidden fade-in space-y-6">
+          <!-- Event Category Image Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl transition">
+              <div class="relative h-40 overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80" onerror="this.src='https://placehold.co/800x450/0B192C/D4AF37?text=Wedding+Reception'" alt="Wedding Reception" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy/80 to-transparent"></div>
+                <span class="absolute bottom-3 left-3 text-white font-bold text-sm">Wedding Receptions</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs text-slate-500">Grand Ballroom &amp; Lawn</span>
+                <span class="text-xs font-bold text-gold-dark">Up to 250 Pax</span>
+              </div>
+            </div>
+
+            <div class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl transition">
+              <div class="relative h-40 overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80" onerror="this.src='https://placehold.co/800x450/0B192C/D4AF37?text=Birthday+Parties'" alt="Birthday Party" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy/80 to-transparent"></div>
+                <span class="absolute bottom-3 left-3 text-white font-bold text-sm">Birthday Parties</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs text-slate-500">Terrace &amp; Private Dining</span>
+                <span class="text-xs font-bold text-gold-dark">Up to 60 Pax</span>
+              </div>
+            </div>
+
+            <div class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl transition">
+              <div class="relative h-40 overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80" onerror="this.src='https://placehold.co/800x450/0B192C/D4AF37?text=Corporate+Functions'" alt="Corporate Function" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy/80 to-transparent"></div>
+                <span class="absolute bottom-3 left-3 text-white font-bold text-sm">Corporate Functions</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs text-slate-500">Executive Lounge</span>
+                <span class="text-xs font-bold text-gold-dark">Up to 100 Pax</span>
+              </div>
+            </div>
+
+            <div class="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl transition">
+              <div class="relative h-40 overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=800&q=80" onerror="this.src='https://placehold.co/800x450/0B192C/D4AF37?text=Family+Gatherings'" alt="Family Gathering" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy/80 to-transparent"></div>
+                <span class="absolute bottom-3 left-3 text-white font-bold text-sm">Family Gatherings</span>
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <span class="text-xs text-slate-500">Main Dining &amp; VIP</span>
+                <span class="text-xs font-bold text-gold-dark">Up to 40 Pax</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Events Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-navy text-base">Scheduled Events &amp; Private Functions</h4>
+                <p class="text-xs text-slate-500">Track event halls, guest counts, special requests, and balances</p>
+              </div>
+              <button onclick="openBookingModal('Birthday Party')" class="gold-gradient text-navy font-bold text-xs px-4 py-2 rounded-xl shadow hover:shadow-md transition">+ Book Event</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Event &amp; Host</th>
+                    <th class="px-5 py-3.5">Date &amp; Time</th>
+                    <th class="px-5 py-3.5">Guests</th>
+                    <th class="px-5 py-3.5">Hall / Tables</th>
+                    <th class="px-5 py-3.5">Special Requests</th>
+                    <th class="px-5 py-3.5">Advance / Balance</th>
+                    <th class="px-5 py-3.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="events-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: CUSTOMER CRM ==================== -->
+        <section id="view-customers" class="view-section hidden fade-in space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-navy">Customer Database (CRM)</h3>
+                <p class="text-xs text-slate-500">Click any guest to inspect their booking history &amp; preferences</p>
+              </div>
+              <div class="relative w-full sm:w-72">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="crm-search" oninput="renderCustomers()" type="text" placeholder="Search name, phone, email..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold/50" />
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Customer</th>
+                    <th class="px-5 py-3.5">Contact</th>
+                    <th class="px-5 py-3.5">Visits</th>
+                    <th class="px-5 py-3.5">Total Spend</th>
+                    <th class="px-5 py-3.5">Previous Events</th>
+                    <th class="px-5 py-3.5">Notes</th>
+                    <th class="px-5 py-3.5 text-right">History</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 6: ADVANCE PAYMENTS & RECEIPTS ==================== -->
+        <section id="view-payments" class="view-section hidden fade-in space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-navy">Advance Payments &amp; Receipts</h3>
+                <p class="text-xs text-slate-500">Monitor paid advances, outstanding balances, and generate printable receipts</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Fully Paid</span>
+                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Advance Paid</span>
+                <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Partially Paid</span>
+                <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">Unpaid</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Booking ID</th>
+                    <th class="px-5 py-3.5">Customer</th>
+                    <th class="px-5 py-3.5">Total Amount</th>
+                    <th class="px-5 py-3.5">Advance Paid</th>
+                    <th class="px-5 py-3.5">Balance</th>
+                    <th class="px-5 py-3.5">Method &amp; Date</th>
+                    <th class="px-5 py-3.5">Status</th>
+                    <th class="px-5 py-3.5 text-right">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 7: SETTINGS & CAPACITY ==================== -->
+        <section id="view-settings" class="view-section hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Seating Capacity</p>
+              <h4 id="cap-total" class="text-3xl font-extrabold text-navy mt-1">56 Seats</h4>
+              <p class="text-xs text-slate-400 mt-1">Across 10 configured tables</p>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reserved / Held Seats</p>
+              <h4 id="cap-reserved" class="text-3xl font-extrabold text-rose-600 mt-1">24 Seats</h4>
+              <p class="text-xs text-slate-400 mt-1">Live count from floor plan</p>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available Seats</p>
+              <h4 id="cap-available" class="text-3xl font-extrabold text-emerald-600 mt-1">32 Seats</h4>
+              <p id="cap-util-text" class="text-xs text-slate-500 mt-1 font-semibold">Utilization: 43%</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-navy">Live Restaurant Capacity Utilization</h4>
+              <span id="cap-util-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-gold/20 text-navy">43% Occupied</span>
+            </div>
+            <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
+              <div id="cap-util-bar" class="gold-gradient h-4 rounded-full transition-all duration-500" style="width: 43%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100">
+              <h4 class="font-bold text-navy">Table Configuration &amp; Availability Control</h4>
+              <p class="text-xs text-slate-500">Toggle tables between Available and Unavailable (maintenance / blocked)</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Table No.</th>
+                    <th class="px-5 py-3.5">Zone / Area</th>
+                    <th class="px-5 py-3.5">Max Chairs</th>
+                    <th class="px-5 py-3.5">Current Status</th>
+                    <th class="px-5 py-3.5 text-right">Toggle Availability</th>
+                  </tr>
+                </thead>
+                <tbody id="settings-tables-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="no-print px-6 py-4 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
+        © 2026 <strong class="text-navy">[HOTEL NAME]</strong> — Hotel Booking &amp; Restaurant Table Reservation Management System (Interactive Prototype)
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK BOOKING ==================== -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in">
+      <div class="navy-gradient px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 text-white">
+          <i class="fa-regular fa-calendar-plus text-gold"></i>
+          <h3 class="font-bold text-base">Create New Booking</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="submitBooking(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name *</label>
+            <input id="bk-name" required type="text" placeholder="e.g. Mr. Kasun Perera" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Contact Number *</label>
+            <input id="bk-phone" required type="tel" placeholder="+94 77 123 4567" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Booking Type</label>
+            <select id="bk-type" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-gold/50 focus:outline-none">
+              <option>Dining Reservation</option>
+              <option>Birthday Party</option>
+              <option>Wedding Reception</option>
+              <option>Corporate Function</option>
+              <option>Family Gathering</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Guests *</label>
+            <input id="bk-guests" required type="number" min="1" max="200" value="4" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+            <input id="bk-date" required type="date" value="2026-12-28" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Time Slot *</label>
+            <select id="bk-time" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-gold/50 focus:outline-none">
+              <option>12:30 - 14:30</option>
+              <option selected>19:00 - 21:00</option>
+              <option>20:30 - 22:30</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Total Amount (LKR)</label>
+            <input id="bk-total" type="number" value="28000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Advance Paid (LKR)</label>
+            <input id="bk-advance" type="number" value="10000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Special Requests / Notes</label>
+          <input id="bk-notes" type="text" placeholder="e.g. Window table, vegetarian menu, birthday cake" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-gold/50 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeBookingModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="gold-gradient text-navy font-bold text-sm px-6 py-2.5 rounded-xl shadow hover:shadow-md transition">Confirm &amp; Allocate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TABLE OVERRIDE ==================== -->
+  <div id="table-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden fade-in">
+      <div class="navy-gradient px-5 py-4 flex items-center justify-between text-white">
+        <h3 id="tm-title" class="font-bold text-base">Table Details</h3>
+        <button onclick="closeTableModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-500">Zone / Area</span>
+          <span id="tm-zone" class="font-semibold text-navy"></span>
+        </div>
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-500">Max Chairs</span>
+          <span id="tm-chairs" class="font-semibold text-navy"></span>
+        </div>
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-500">Current Status</span>
+          <span id="tm-status" class="font-bold px-2.5 py-0.5 rounded-full text-xs"></span>
+        </div>
+        <div class="border-t border-slate-100 pt-3">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Manual Staff Override</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="overrideTableStatus('available')" class="py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">Available</button>
+            <button onclick="overrideTableStatus('reserved')" class="py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200">Reserved</button>
+            <button onclick="overrideTableStatus('held')" class="py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200">Held</button>
+            <button onclick="overrideTableStatus('unavailable')" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">Unavailable</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CUSTOMER HISTORY ==================== -->
+  <div id="customer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden fade-in">
+      <div class="navy-gradient px-6 py-4 flex items-center justify-between text-white">
+        <div id="cm-header"></div>
+        <button onclick="closeCustomerModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="cm-body" class="p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRINTABLE RECEIPT ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden fade-in">
+      <div id="printable-receipt" class="p-6 space-y-4">
+        <div class="text-center border-b border-dashed border-slate-300 pb-4">
+          <div class="w-10 h-10 rounded-full gold-gradient mx-auto flex items-center justify-center text-navy font-bold mb-2">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <h3 class="text-lg font-extrabold text-navy">[HOTEL NAME]</h3>
+          <p class="text-xs text-slate-500">Official Advance Payment Receipt</p>
+        </div>
+        <div id="receipt-content" class="space-y-2.5 text-sm"></div>
+        <div class="border-t border-dashed border-slate-300 pt-3 text-center text-[11px] text-slate-400">
+          Thank you for reserving with [HOTEL NAME]. Present this Booking ID upon arrival.
+        </div>
+      </div>
+      <div class="no-print px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeReceiptModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">Close</button>
+        <button onclick="window.print()" class="navy-gradient text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2"><i class="fa-solid fa-print"></i> Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SAMPLE DATA ====================
+    let tables = [
+      { id: 'T01', name: 'Table 01', chairs: 2, zone: 'Main Dining Hall', status: 'available' },
+      { id: 'T02', name: 'Table 02', chairs: 4, zone: 'Main Dining Hall', status: 'reserved' },
+      { id: 'T03', name: 'Table 03', chairs: 4, zone: 'Main Dining Hall', status: 'available' },
+      { id: 'T04', name: 'Table 04', chairs: 6, zone: 'Main Dining Hall', status: 'held' },
+      { id: 'T05', name: 'Table 05', chairs: 8, zone: 'Terrace', status: 'available' },
+      { id: 'T06', name: 'Table 06', chairs: 10, zone: 'VIP Lounge', status: 'reserved' },
+      { id: 'T07', name: 'Table 07', chairs: 2, zone: 'Terrace', status: 'available' },
+      { id: 'T08', name: 'Table 08', chairs: 4, zone: 'Terrace', status: 'unavailable' },
+      { id: 'T09', name: 'Table 09', chairs: 6, zone: 'VIP Lounge', status: 'available' },
+      { id: 'T10', name: 'Table 10', chairs: 10, zone: 'VIP Lounge', status: 'reserved' }
+    ];
+
+    let bookings = [
+      { id: 'BK-2026-101', name: 'Mr. Rohan Wijesinghe', phone: '+94 77 412 8890', type: 'Dining Reservation', date: '2026-12-28', time: '19:00 - 21:00', guests: 4, table: 'Table 02', status: 'Confirmed', total: 24000, advance: 10000, method: 'Card', payStatus: 'Advance Paid', notes: 'Anniversary dessert note' },
+      { id: 'BK-2026-102', name: 'Dr. Amara Perera', phone: '+94 71 298 4412', type: 'Family Gathering', date: '2026-12-28', time: '19:00 - 21:00', guests: 10, table: 'Table 06', status: 'Confirmed', total: 85000, advance: 85000, method: 'Bank Transfer', payStatus: 'Fully Paid', notes: 'VIP Lounge quiet corner' },
+      { id: 'BK-2026-103', name: 'Dilshan Silva', phone: '+94 76 551 0932', type: 'Birthday Party', date: '2026-12-28', time: '20:30 - 22:30', guests: 18, table: 'Terrace + Table 05', status: 'Pending', total: 145000, advance: 50000, method: 'Cash', payStatus: 'Partially Paid', notes: 'Chocolate cake at 21:30' },
+      { id: 'BK-2026-104', name: 'Nadeesha Fernando', phone: '+94 77 880 1122', type: 'Corporate Function', date: '2026-12-29', time: '12:30 - 14:30', guests: 10, table: 'Table 10', status: 'Confirmed', total: 96000, advance: 40000, method: 'Bank Transfer', payStatus: 'Advance Paid', notes: 'Projector & microphone' },
+      { id: 'BK-2026-105', name: 'Suresh Jayasinghe', phone: '+94 70 332 7788', type: 'Dining Reservation', date: '2026-12-28', time: '12:30 - 14:30', guests: 6, table: 'Table 04', status: 'Confirmed', total: 38000, advance: 0, method: '-', payStatus: 'Unpaid', notes: 'High chair required' },
+      { id: 'BK-2026-106', name: 'Priyanka De Silva', phone: '+94 77 909 5566', type: 'Wedding Reception', date: '2026-12-30', time: '19:00 - 21:00', guests: 120, table: 'Grand Ballroom', status: 'Confirmed', total: 480000, advance: 200000, method: 'Bank Transfer', payStatus: 'Advance Paid', notes: 'Gold & white floral theme' },
+      { id: 'BK-2026-107', name: 'Kavinda Rajapaksa', phone: '+94 71 664 2109', type: 'Dining Reservation', date: '2026-12-28', time: '19:00 - 21:00', guests: 2, table: 'Table 01', status: 'Cancelled', total: 14000, advance: 5000, method: 'Card', payStatus: 'Refunded', notes: 'Rescheduling next week' },
+    ];
+
+    const customers = [
+      { id: 'C1', name: 'Mr. Rohan Wijesinghe', phone: '+94 77 412 8890', email: 'rohan.w@gmail.com', visits: 9, spend: 285000, events: '2 Anniversaries, 7 Dinings', vip: true, notes: 'Prefers Main Dining window tables & red wine.' },
+      { id: 'C2', name: 'Dr. Amara Perera', phone: '+94 71 298 4412', email: 'amara.perera@medmail.lk', visits: 14, spend: 640000, events: '3 Family Gatherings', vip: true, notes: 'Allergic to shellfish. Always VIP Lounge.' },
+      { id: 'C3', name: 'Dilshan Silva', phone: '+94 76 551 0932', email: 'dilshan.silva@outlook.com', visits: 4, spend: 210000, events: '1 Birthday Party', vip: false, notes: 'Requests live acoustic music.' },
+      { id: 'C4', name: 'Nadeesha Fernando', phone: '+94 77 880 1122', email: 'nadeesha@ceyloncorp.lk', visits: 6, spend: 420000, events: '4 Corporate Lunches', vip: true, notes: 'Requires VAT invoice for every booking.' },
+      { id: 'C5', name: 'Priyanka De Silva', phone: '+94 77 909 5566', email: 'priyanka.ds@yahoo.com', visits: 2, spend: 510000, events: '1 Wedding Reception', vip: true, notes: 'Coordinating with external florist.' },
+    ];
+
+    let selectedTableId = null;
+    let activeCalendarDate = '2026-12-28';
+    let calendarMode = 'month';
+    let monthlyChartInstance = null;
+
+    // ==================== HELPERS ====================
+    const fmtLKR = (num) => 'LKR ' + Number(num || 0).toLocaleString('en-LK');
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-navy text-white border-l-4 border-gold',
+        error: 'bg-rose-700 text-white border-l-4 border-rose-300',
+        info: 'bg-blue-700 text-white border-l-4 border-blue-300',
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.success} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 fade-in`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-check text-gold'}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Confirmed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Pending': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Cancelled': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Fully Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Advance Paid': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Partially Paid': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Unpaid': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Refunded': 'bg-slate-100 text-slate-600 border-slate-200',
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-600'}">${status}</span>`;
+    }
+
+    // ==================== NAVIGATION ====================
+    const viewTitles = {
+      dashboard: ['Executive Dashboard', 'Monday, December 28, 2026 • Real-time Overview'],
+      floorplan: ['Floor Plan & Smart Allocation', 'Live visual table status & intelligent seating assignment'],
+      calendar: ['Booking Calendar', 'Daily, Weekly & Monthly reservation timeline'],
+      events: ['Events & Parties', 'Weddings, Birthdays, Corporate Functions & Gatherings'],
+      customers: ['Customer Database (CRM)', 'Guest profiles, VIP status & reservation history'],
+      payments: ['Advance Payments & Receipts', 'Track balances, methods & print official receipts'],
+      settings: ['Capacity & Settings', 'Restaurant seating capacity & table availability'],
+    };
+
+    function switchView(view) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.querySelectorAll('.sidebar-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+      document.getElementById('page-title').textContent = viewTitles[view][0];
+      document.getElementById('page-subtitle').textContent = viewTitles[view][1];
+      toggleSidebar(false);
+
+      if (view === 'floorplan') renderFloorPlan();
+      if (view === 'calendar') renderCalendar();
+      if (view === 'events') renderEvents();
+      if (view === 'customers') renderCustomers();
+      if (view === 'payments') renderPayments();
+      if (view === 'settings') renderSettings();
+      if (view === 'dashboard') updateDashboard();
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    // ==================== DASHBOARD ====================
+    function updateDashboard() {
+      const activeBookings = bookings.filter(b => b.status !== 'Cancelled');
+      const confirmed = bookings.filter(b => b.status === 'Confirmed').length;
+      const pending = bookings.filter(b => b.status === 'Pending').length;
+      const cancelled = bookings.filter(b => b.status === 'Cancelled').length;
+      const guestsToday = bookings.filter(b => b.date === '2026-12-28' && b.status !== 'Cancelled').reduce((sum, b) => sum + b.guests, 0);
+      const availTables = tables.filter(t => t.status === 'available').length;
+      const totalAdv = activeBookings.reduce((s, b) => s + b.advance, 0);
+      const totalBal = activeBookings.reduce((s, b) => s + Math.max(0, b.total - b.advance), 0);
+
+      document.getElementById('kpi-total-bookings').textContent = bookings.length;
+      document.getElementById('kpi-booking-breakdown').innerHTML = `
+        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${confirmed} Confirmed</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${pending} Pending</span>
+        <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">${cancelled} Cancelled</span>
+      `;
+      document.getElementById('kpi-guests').textContent = guestsToday;
+      document.getElementById('kpi-tables').innerHTML = `${availTables} <span class="text-lg font-semibold text-slate-400">/ ${tables.length}</span>`;
+      document.getElementById('kpi-table-bar').style.width = `${Math.round((availTables / tables.length) * 100)}%`;
+      document.getElementById('kpi-advance').textContent = fmtLKR(totalAdv);
+      document.getElementById('kpi-balance').innerHTML = `Outstanding Balance: <span class="text-rose-600 font-bold">${fmtLKR(totalBal)}</span>`;
+
+      renderDashboardHighlights();
+      renderDashboardTable();
+      initChart();
+    }
+
+    function renderDashboardHighlights() {
+      const container = document.getElementById('dashboard-highlights');
+      const items = bookings.filter(b => b.status !== 'Cancelled').slice(0, 4);
+      container.innerHTML = items.map(b => `
+        <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-slate-50 transition flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-navy truncate">${b.name}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${b.type} • ${b.guests} Guests</p>
+            <p class="text-[11px] font-semibold text-gold-dark mt-1"><i class="fa-regular fa-clock mr-1"></i>${b.date} • ${b.time}</p>
+          </div>
+          ${statusBadge(b.status)}
+        </div>
+      `).join('');
+    }
+
+    function renderDashboardTable() {
+      const q = (document.getElementById('dashboard-search').value || '').toLowerCase();
+      const filtered = bookings.filter(b =>
+        b.id.toLowerCase().includes(q) ||
+        b.name.toLowerCase().includes(q) ||
+        b.type.toLowerCase().includes(q) ||
+        b.table.toLowerCase().includes(q)
+      );
+      document.getElementById('dashboard-bookings-body').innerHTML = filtered.map(b => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="px-5 py-3.5 font-mono text-xs font-bold text-navy">${b.id}</td>
+          <td class="px-5 py-3.5">
+            <p class="font-semibold text-navy">${b.name}</p>
+            <p class="text-[11px] text-slate-400">${b.phone}</p>
+          </td>
+          <td class="px-5 py-3.5 text-slate-600">${b.type}</td>
+          <td class="px-5 py-3.5">
+            <p class="font-medium text-navy">${b.date}</p>
+            <p class="text-[11px] text-slate-400">${b.time}</p>
+          </td>
+          <td class="px-5 py-3.5 font-bold text-navy">${b.guests}</td>
+          <td class="px-5 py-3.5 font-medium text-slate-700">${b.table}</td>
+          <td class="px-5 py-3.5">${statusBadge(b.status)}</td>
+          <td class="px-5 py-3.5 text-right">
+            <button onclick="openReceipt('${b.id}')" class="text-xs font-semibold text-navy hover:text-gold-dark transition px-2.5 py-1 rounded-lg border border-slate-200 hover:border-gold">
+              <i class="fa-solid fa-receipt mr-1"></i>Receipt
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">No bookings match your search.</td></tr>`;
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('monthlyBookingsChart');
+      if (!ctx) return;
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          datasets: [
+            {
+              label: 'Dining Reservations',
+              data: [140, 155, 178, 190, 165, 182, 210, 224, 195, 208, 240, 275],
+              backgroundColor: '#0B192C',
+              borderRadius: 6,
+            },
+            {
+              label: 'Events & Parties',
+              data: [14, 18, 22, 26, 19, 24, 28, 31, 25, 29, 34, 42],
+              backgroundColor: '#D4AF37',
+              borderRadius: 6,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: '#F1F5F9' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // ==================== FLOOR PLAN & SMART ALLOCATION ====================
+    function tableColorClasses(status) {
+      switch (status) {
+        case 'available': return 'bg-emerald-50 border-emerald-400 text-emerald-900';
+        case 'reserved': return 'bg-rose-50 border-rose-400 text-rose-900';
+        case 'held': return 'bg-amber-50 border-amber-400 text-amber-900';
+        case 'selected': return 'bg-blue-600 border-blue-700 text-white shadow-lg ring-4 ring-blue-200';
+        default: return 'bg-slate-100 border-slate-300 text-slate-500';
+      }
+    }
+
+    function renderFloorPlan() {
+      const zones = ['Main Dining Hall', 'Terrace', 'VIP Lounge'];
+      document.getElementById('floorplan-zones').innerHTML = zones.map(zone => {
+        const zTables = tables.filter(t => t.zone === zone);
+        return `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+              <h4 class="font-bold text-navy text-sm flex items-center gap-2">
+                <i class="fa-solid fa-location-dot text-gold-dark"></i>${zone}
+              </h4>
+              <span class="text-[11px] font-semibold text-slate-400">${zTables.length} Tables</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              ${zTables.map(t => `
+                <button onclick="openTableModal('${t.id}')" class="table-node p-4 rounded-2xl border-2 text-left flex flex-col justify-between min-h-[104px] ${tableColorClasses(t.status)}">
+                  <div class="flex items-center justify-between w-full">
+                    <span class="font-extrabold text-sm">${t.name}</span>
+                    <span class="text-[10px] font-bold uppercase opacity-80">${t.id}</span>
+                  </div>
+                  <div class="mt-3 flex items-center justify-between w-full">
+                    <span class="text-xs font-semibold flex items-center gap-1"><i class="fa-solid fa-chair"></i>${t.chairs} Chairs</span>
+                    <span class="text-[10px] font-bold capitalize px-2 py-0.5 rounded-full bg-white/40">${t.status}</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function runSmartAllocation() {
+      const guests = parseInt(document.getElementById('alloc-guests').value, 10) || 1;
+      const timeSlot = document.getElementById('alloc-time').value;
+      const resBox = document.getElementById('alloc-result');
+
+      // Reset previous 'selected' highlights back to 'available'
+      tables.forEach(t => { if (t.status === 'selected') t.status = 'available'; });
+
+      const available = tables.filter(t => t.status === 'available').sort((a, b) => a.chairs - b.chairs);
+      const exactSingle = available.find(t => t.chairs >= guests);
+
+      resBox.classList.remove('hidden');
+
+      if (exactSingle) {
+        exactSingle.status = 'selected';
+        resBox.className = 'mt-4 p-4 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        resBox.innerHTML = `
+          <div>
+            <p class="font-bold"><i class="fa-solid fa-circle-check text-blue-600 mr-1.5"></i>Best Match Found: ${exactSingle.name} (${exactSingle.chairs} Chairs) in ${exactSingle.zone}</p>
+            <p class="text-xs text-blue-700 mt-0.5">Smallest suitable table selected for <strong>${guests} guests</strong> during <strong>${timeSlot}</strong> to maximize capacity.</p>
+          </div>
+          <button onclick="openBookingModal('Dining Reservation', '${exactSingle.name}', ${guests})" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 whitespace-nowrap">Book ${exactSingle.name}</button>
+        `;
+      } else {
+        // Attempt multi-table combination
+        let combo = [];
+        let sum = 0;
+        for (const t of [...available].reverse()) {
+          if (sum < guests) {
+            combo.push(t);
+            sum += t.chairs;
+          }
+        }
+        if (sum >= guests && combo.length > 1) {
+          combo.forEach(t => t.status = 'selected');
+          const names = combo.map(t => `${t.name} (${t.chairs})`).join(' + ');
+          resBox.className = 'mt-4 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          resBox.innerHTML = `
+            <div>
+              <p class="font-bold"><i class="fa-solid fa-layer-group text-amber-600 mr-1.5"></i>No Single Table — Combination Suggested</p>
+              <p class="text-xs text-amber-800 mt-0.5">Combine <strong>${names}</strong> (Total: ${sum} seats) for <strong>${guests} guests</strong>.</p>
+            </div>
+            <button onclick="openBookingModal('Family Gathering', '${combo.map(c=>c.name).join(' + ')}', ${guests})" class="px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 whitespace-nowrap">Reserve Combo</button>
+          `;
+        } else {
+          resBox.className = 'mt-4 p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-sm flex items-center gap-3';
+          resBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg"></i><div><p class="font-bold">Insufficient Capacity for ${guests} Guests</p><p class="text-xs">Total available seats (${sum}) cannot accommodate this group during ${timeSlot}. Confirmation blocked to prevent overbooking.</p></div>`;
+        }
+      }
+      renderFloorPlan();
+    }
+
+    function openTableModal(id) {
+      selectedTableId = id;
+      const t = tables.find(x => x.id === id);
+      document.getElementById('tm-title').textContent = `${t.name} (${t.id})`;
+      document.getElementById('tm-zone').textContent = t.zone;
+      document.getElementById('tm-chairs').textContent = `${t.chairs} Chairs`;
+      document.getElementById('tm-status').textContent = t.status.toUpperCase();
+      document.getElementById('tm-status').className = 'font-bold px-2.5 py-0.5 rounded-full text-xs ' +
+        (t.status === 'available' ? 'bg-emerald-100 text-emerald-700' :
+         t.status === 'reserved' ? 'bg-rose-100 text-rose-700' :
+         t.status === 'held' ? 'bg-amber-100 text-amber-700' :
+         t.status === 'selected' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600');
+      document.getElementById('table-modal').classList.replace('hidden', 'flex');
+    }
+    function closeTableModal() {
+      document.getElementById('table-modal').classList.replace('flex', 'hidden');
+    }
+    function overrideTableStatus(newStatus) {
+      const t = tables.find(x => x.id === selectedTableId);
+      if (t) {
+        t.status = newStatus;
+        showToast(`${t.name} manually updated to ${newStatus.toUpperCase()}.`, 'info');
+      }
+      closeTableModal();
+      renderFloorPlan();
+      updateDashboard();
+    }
+
+    // ==================== CALENDAR ====================
+    function setCalendarMode(mode) {
+      calendarMode = mode;
+      document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+        if (btn.dataset.calmode === mode) {
+          btn.className = 'cal-mode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-navy text-white shadow';
+        } else {
+          btn.className = 'cal-mode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderCalendar();
+    }
+
+    function selectCalendarDate(dateStr) {
+      activeCalendarDate = dateStr;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const container = document.getElementById('calendar-grid-container');
+      const dates = ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
+
+      if (calendarMode === 'day') {
+        const dayBookings = bookings.filter(b => b.date === activeCalendarDate);
+        container.innerHTML = `
+          <div class="space-y-3">
+            <h4 class="font-bold text-navy text-sm mb-3">Daily Schedule — ${activeCalendarDate}</h4>
+            ${['12:30 - 14:30', '19:00 - 21:00', '20:30 - 22:30'].map(slot => {
+              const slotBookings = dayBookings.filter(b => b.time === slot);
+              return `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-navy"><i class="fa-regular fa-clock text-gold-dark mr-1.5"></i>${slot}</span>
+                    <span class="text-[11px] font-semibold text-slate-500">${slotBookings.length} booking(s)</span>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${slotBookings.length ? slotBookings.map(b => `
+                      <span class="px-3 py-1 rounded-lg text-xs font-semibold border ${b.status === 'Confirmed' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : b.status === 'Pending' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-800'}">
+                        ${b.name} (${b.guests} pax • ${b.table})
+                      </span>
+                    `).join('') : '<span class="text-xs text-slate-400">No reservations in this slot.</span>'}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const cells = calendarMode === 'week' ? dates.map(d => parseInt(d.split('-')[2], 10)) : Array.from({ length: 31 }, (_, i) => i + 1);
+        container.innerHTML = `
+          <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-400 uppercase mb-2">
+            ${weekDays.map(d => `<div>${d}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-2">
+            ${calendarMode === 'month' ? '<div></div>' : ''}
+            ${cells.map(day => {
+              const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
+              const dayItems = bookings.filter(b => b.date === dateStr);
+              const isSelected = dateStr === activeCalendarDate;
+              return `
+                <button onclick="selectCalendarDate('${dateStr}')" class="min-h-[76px] p-2 rounded-xl border text-left transition flex flex-col justify-between ${isSelected ? 'bg-navy text-white border-navy shadow-md' : 'bg-white border-slate-200 hover:border-gold hover:bg-gold/5'}">
+                  <span class="text-xs font-bold ${isSelected ? 'text-gold' : 'text-navy'}">${day}</span>
+                  <div class="flex flex-col gap-1 mt-1">
+                    ${dayItems.slice(0, 2).map(b => `
+                      <span class="text-[9px] font-bold truncate px-1.5 py-0.5 rounded ${b.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : b.status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${b.name.split(' ')[0]}</span>
+                    `).join('')}
+                    ${dayItems.length > 2 ? `<span class="text-[9px] font-semibold opacity-75">+${dayItems.length - 2} more</span>` : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Update Side Panel Details
+      document.getElementById('cal-selected-date-title').textContent = activeCalendarDate;
+      const list = bookings.filter(b => b.date === activeCalendarDate);
+      document.getElementById('cal-day-details').innerHTML = list.length ? list.map(b => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="font-bold text-navy text-sm">${b.name}</p>
+            ${statusBadge(b.status)}
+          </div>
+          <p class="text-xs text-slate-600"><i class="fa-regular fa-clock text-gold-dark mr-1"></i>${b.time} • <strong>${b.guests} guests</strong></p>
+          <p class="text-xs text-slate-600"><i class="fa-solid fa-chair text-slate-400 mr-1"></i>${b.table} • ${b.type}</p>
+          <div class="pt-1 flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-slate-500">Payment: ${b.payStatus}</span>
+            <button onclick="openReceipt('${b.id}')" class="font-bold text-navy hover:text-gold-dark">View Receipt</button>
+          </div>
+        </div>
+      `).join('') : `<div class="text-center py-8 text-slate-400 text-xs">No bookings scheduled for ${activeCalendarDate}.</div>`;
+    }
+
+    // ==================== EVENTS ====================
+    function renderEvents() {
+      const events = bookings.filter(b => b.type !== 'Dining Reservation');
+      document.getElementById('events-table-body').innerHTML = events.map(e => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-4">
+            <p class="font-bold text-navy">${e.type}</p>
+            <p class="text-xs text-slate-500">${e.name} • ${e.phone}</p>
+          </td>
+          <td class="px-5 py-4 text-xs"><p class="font-semibold text-navy">${e.date}</p><p class="text-slate-400">${e.time}</p></td>
+          <td class="px-5 py-4 font-bold text-navy">${e.guests}</td>
+          <td class="px-5 py-4 text-xs font-semibold text-slate-700">${e.table}</td>
+          <td class="px-5 py-4 text-xs text-slate-500 max-w-[180px]">${e.notes || '-'}</td>
+          <td class="px-5 py-4 text-xs">
+            <p class="font-bold text-emerald-700">${fmtLKR(e.advance)} paid</p>
+            <p class="text-rose-600 font-semibold">${fmtLKR(Math.max(0, e.total - e.advance))} due</p>
+          </td>
+          <td class="px-5 py-4">${statusBadge(e.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== CRM ====================
+    function renderCustomers() {
+      const q = (document.getElementById('crm-search').value || '').toLowerCase();
+      const list = customers.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q) || c.email.toLowerCase().includes(q));
+      document.getElementById('customers-table-body').innerHTML = list.map(c => `
+        <tr class="hover:bg-slate-50 cursor-pointer" onclick="openCustomerModal('${c.id}')">
+          <td class="px-5 py-4">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-navy">${c.name}</span>
+              ${c.vip ? '<span class="px-2 py-0.5 rounded-full bg-gold/20 text-navy text-[10px] font-extrabold border border-gold/40">VIP</span>' : ''}
+            </div>
+          </td>
+          <td class="px-5 py-4 text-xs text-slate-600"><p>${c.phone}</p><p class="text-slate-400">${c.email}</p></td>
+          <td class="px-5 py-4 font-bold text-navy">${c.visits}</td>
+          <td class="px-5 py-4 font-bold text-emerald-700">${fmtLKR(c.spend)}</td>
+          <td class="px-5 py-4 text-xs text-slate-600">${c.events}</td>
+          <td class="px-5 py-4 text-xs text-slate-500 max-w-[180px] truncate">${c.notes}</td>
+          <td class="px-5 py-4 text-right"><button class="text-xs font-bold text-navy hover:text-gold-dark">View →</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCustomerModal(id) {
+      const c = customers.find(x => x.id === id);
+      document.getElementById('cm-header').innerHTML = `<h3 class="font-bold text-base">${c.name}</h3><p class="text-xs text-gold">${c.vip ? 'VIP Guest' : 'Regular Guest'} • ${c.visits} Total Visits</p>`;
+      document.getElementById('cm-body').innerHTML = `
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50"><p class="text-slate-400">Phone</p><p class="font-bold text-navy mt-0.5">${c.phone}</p></div>
+          <div class="p-3 rounded-xl bg-slate-50"><p class="text-slate-400">Total Spend</p><p class="font-bold text-emerald-700 mt-0.5">${fmtLKR(c.spend)}</p></div>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-navy mb-1">Guest Preferences &amp; Notes</p>
+          <p class="text-xs text-slate-600 p-3 rounded-xl bg-gold/10 border border-gold/25">${c.notes}</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-navy mb-2">Previous Events</p>
+          <p class="text-xs text-slate-600">${c.events}</p>
+        </div>
+      `;
+      document.getElementById('customer-modal').classList.replace('hidden', 'flex');
+    }
+    function closeCustomerModal() {
+      document.getElementById('customer-modal').classList.replace('flex', 'hidden');
+    }
+
+    // ==================== PAYMENTS & RECEIPTS ====================
+    function renderPayments() {
+      document.getElementById('payments-table-body').innerHTML = bookings.map(b => {
+        const bal = Math.max(0, b.total - b.advance);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-4 font-mono text-xs font-bold text-navy">${b.id}</td>
+            <td class="px-5 py-4 font-semibold text-navy">${b.name}</td>
+            <td class="px-5 py-4 font-semibold text-slate-700">${fmtLKR(b.total)}</td>
+            <td class="px-5 py-4 font-bold text-emerald-700">${fmtLKR(b.advance)}</td>
+            <td class="px-5 py-4 font-bold ${bal > 0 ? 'text-rose-600' : 'text-slate-400'}">${fmtLKR(bal)}</td>
+            <td class="px-5 py-4 text-xs text-slate-600"><p>${b.method}</p><p class="text-slate-400">${b.date}</p></td>
+            <td class="px-5 py-4">${statusBadge(b.payStatus)}</td>
+            <td class="px-5 py-4 text-right">
+              <button onclick="openReceipt('${b.id}')" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-light transition">
+                <i class="fa-solid fa-print mr-1"></i>View / Print
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openReceipt(bookingId) {
+      const b = bookings.find(x => x.id === bookingId);
+      if (!b) return;
+      const bal = Math.max(0, b.total - b.advance);
+      document.getElementById('receipt-content').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-500">Booking ID</span><span class="font-mono font-bold text-navy">${b.id}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Guest Name</span><span class="font-semibold text-navy">${b.name}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Event / Type</span><span class="font-semibold text-navy">${b.type}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Date &amp; Time</span><span class="font-semibold text-navy">${b.date} (${b.time})</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Table / Area</span><span class="font-semibold text-navy">${b.table}</span></div>
+        <div class="border-t border-slate-100 my-2 pt-2 flex justify-between"><span class="text-slate-500">Total Amount</span><span class="font-bold text-navy">${fmtLKR(b.total)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Advance Paid</span><span class="font-bold text-emerald-700">${fmtLKR(b.advance)}</span></div>
+        <div class="flex justify-between text-base"><span class="font-bold text-navy">Remaining Balance</span><span class="font-extrabold text-rose-600">${fmtLKR(bal)}</span></div>
+        <div class="flex justify-between items-center pt-1"><span class="text-slate-500">Payment Status</span>${statusBadge(b.payStatus)}</div>
+      `;
+      document.getElementById('receipt-modal').classList.replace('hidden', 'flex');
+    }
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.replace('flex', 'hidden');
+    }
+
+    // ==================== SETTINGS & CAPACITY ====================
+    function renderSettings() {
+      const totalSeats = tables.reduce((s, t) => s + t.chairs, 0);
+      const reservedSeats = tables.filter(t => ['reserved', 'held'].includes(t.status)).reduce((s, t) => s + t.chairs, 0);
+      const availSeats = tables.filter(t => t.status === 'available').reduce((s, t) => s + t.chairs, 0);
+      const util = Math.round((reservedSeats / totalSeats) * 100);
+
+      document.getElementById('cap-total').textContent = `${totalSeats} Seats`;
+      document.getElementById('cap-reserved').textContent = `${reservedSeats} Seats`;
+      document.getElementById('cap-available').textContent = `${availSeats} Seats`;
+      document.getElementById('cap-util-text').textContent = `Utilization: ${util}%`;
+      document.getElementById('cap-util-badge').textContent = `${util}% Occupied`;
+      document.getElementById('cap-util-bar').style.width = `${util}%`;
+
+      document.getElementById('settings-tables-body').innerHTML = tables.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-bold text-navy">${t.name}</td>
+          <td class="px-5 py-3.5 text-slate-600">${t.zone}</td>
+          <td class="px-5 py-3.5 font-semibold text-navy">${t.chairs} Chairs</td>
+          <td class="px-5 py-3.5"><span class="text-xs font-bold capitalize px-2.5 py-0.5 rounded-full ${t.status === 'available' ? 'bg-emerald-50 text-emerald-700' : t.status === 'unavailable' ? 'bg-slate-100 text-slate-600' : 'bg-rose-50 text-rose-700'}">${t.status}</span></td>
+          <td class="px-5 py-3.5 text-right">
+            <button onclick="toggleTableAvail('${t.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg border transition ${t.status === 'unavailable' ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}">
+              ${t.status === 'unavailable' ? 'Mark Available' : 'Set Unavailable'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleTableAvail(id) {
+      const t = tables.find(x => x.id === id);
+      if (t) {
+        t.status = t.status === 'unavailable' ? 'available' : 'unavailable';
+        showToast(`${t.name} is now ${t.status}.`, 'info');
+        renderSettings();
+        updateDashboard();
+      }
+    }
+
+    // ==================== QUICK BOOKING MODAL ====================
+    let presetTable = null;
+    function openBookingModal(type = 'Dining Reservation', tableName = null, guests = 4) {
+      document.getElementById('bk-type').value = type;
+      document.getElementById('bk-guests').value = guests;
+      presetTable = tableName;
+      document.getElementById('booking-modal').classList.replace('hidden', 'flex');
+    }
+    function closeBookingModal() {
+      document.getElementById('booking-modal').classList.replace('flex', 'hidden');
+    }
+
+    function submitBooking(e) {
+      e.preventDefault();
+      const name = document.getElementById('bk-name').value.trim();
+      const phone = document.getElementById('bk-phone').value.trim();
+      const type = document.getElementById('bk-type').value;
+      const guests = parseInt(document.getElementById('bk-guests').value, 10);
+      const date = document.getElementById('bk-date').value;
+      const time = document.getElementById('bk-time').value;
+      const total = parseInt(document.getElementById('bk-total').value, 10) || 0;
+      const advance = parseInt(document.getElementById('bk-advance').value, 10) || 0;
+      const notes = document.getElementById('bk-notes').value.trim();
+
+      let assignedTable = presetTable;
+      if (!assignedTable) {
+        const match = tables.filter(t => t.status === 'available').sort((a, b) => a.chairs - b.chairs).find(t => t.chairs >= guests);
+        assignedTable = match ? match.name : 'Event Hall / Combo';
+        if (match) match.status = 'reserved';
+      }
+
+      const newId = `BK-2026-${101 + bookings.length}`;
+      const payStatus = advance >= total && total > 0 ? 'Fully Paid' : advance > 0 ? 'Advance Paid' : 'Unpaid';
+
+      bookings.unshift({
+        id: newId, name, phone, type, date, time, guests,
+        table: assignedTable, status: 'Confirmed', total, advance,
+        method: advance > 0 ? 'Cash / Card' : '-', payStatus, notes
+      });
+
+      presetTable = null;
+      e.target.reset();
+      closeBookingModal();
+      updateDashboard();
+      renderFloorPlan();
+      showToast(`Booking ${newId} confirmed & allocated to ${assignedTable}!`, 'success');
+    }
+
+    // ==================== INITIALIZE ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateDashboard();
+      renderFloorPlan();
+      renderCalendar();
+    });
+  </script>
+</body>
+</html>
